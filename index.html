@@ -1,1 +1,226 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mundo de Colores</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; padding: 10px;
+      background-color: #f0f9ff;
+      font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      height: 100vh; overflow: hidden;
+    }
+    h1 { color: #ff6b6b; font-size: 1.5rem; margin: 5px 0; text-shadow: 1px 1px 0 #fff; }
+    
+    /* Área de dibujo */
+    #canvas-container {
+      position: relative;
+      width: 100%; max-width: 450px;
+      flex: 1;
+      background: white;
+      border: 6px solid #ffd166;
+      border-radius: 20px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+      overflow: hidden;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Botones de dibujos guía */
+    .templates {
+      display: flex; gap: 8px; margin: 8px 0;
+    }
+    .tpl-btn {
+      font-size: 1.2rem; padding: 6px 12px;
+      border-radius: 15px; border: 3px solid #ccc;
+      background: white; cursor: pointer;
+    }
+    .tpl-btn.active { border-color: #06d6a0; background: #e6fff7; }
+
+    /* Paleta de colores grandes */
+    .palette {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 10px; margin: 8px 0; max-width: 450px;
+    }
+    .color-btn {
+      width: 45px; height: 45px;
+      border-radius: 50%;
+      border: 4px solid white;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+      cursor: pointer; transition: transform 0.1s;
+    }
+    .color-btn.selected { transform: scale(1.2); border-color: #333; }
+
+    /* Controles inferiores */
+    .controls {
+      display: flex; gap: 15px; margin-bottom: 5px;
+    }
+    .action-btn {
+      padding: 10px 20px; font-size: 1.1rem; font-weight: bold;
+      border: none; border-radius: 20px; color: white;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.2); cursor: pointer;
+    }
+    .btn-erase { background-color: #ffb703; }
+    .btn-clear { background-color: #ef476f; }
+  </style>
+</head>
+<body>
+
+  <h1>🎨 Mundo de Colores</h1>
+
+  <div class="templates">
+    <button class="tpl-btn active" onclick="setTemplate('none', this)">⬜ Libre</button>
+    <button class="tpl-btn" onclick="setTemplate('sol', this)">☀️ Sol</button>
+    <button class="tpl-btn" onclick="setTemplate('corazon', this)">❤️ Corazón</button>
+    <button class="tpl-btn" onclick="setTemplate('casa', this)">🏠 Casa</button>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="paintCanvas"></canvas>
+  </div>
+
+  <div class="palette" id="palette">
+    <!-- Los colores se generan aquí -->
+  </div>
+
+  <div class="controls">
+    <button class="action-btn btn-erase" onclick="setEraser()">🧽 Borrar</button>
+    <button class="action-btn btn-clear" onclick="clearCanvas()">🗑️ Limpiar Todo</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('paintCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvas-container');
+
+    const colors = ['#ff0000', '#ff8800', '#ffe600', '#00cc44', '#00aaff', '#7b2cbf', '#ff66b2', '#8b4513'];
+    let currentColor = colors[0];
+    let brushSize = 18; // Pincel grueso ideal para niños pequeños
+    let isDrawing = false;
+    let currentTemplate = 'none';
+
+    // Ajustar tamaño del lienzo
+    function resizeCanvas() {
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+      drawTemplate();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // Crear botones de colores
+    const paletteDiv = document.getElementById('palette');
+    colors.forEach((color, index) => {
+      const btn = document.createElement('div');
+      btn.className = 'color-btn' + (index === 0 ? ' selected' : '');
+      btn.style.backgroundColor = color;
+      btn.onclick = () => {
+        currentColor = color;
+        brushSize = 18;
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      };
+      paletteDiv.appendChild(btn);
+    });
+
+    function setEraser() {
+      currentColor = '#ffffff';
+      brushSize = 35;
+      document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawTemplate();
+    }
+
+    function setTemplate(tpl, btn) {
+      currentTemplate = tpl;
+      document.querySelectorAll('.tpl-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      clearCanvas();
+    }
+
+    // Dibujar guías suaves para colorear
+    function drawTemplate() {
+      if (currentTemplate === 'none') return;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      ctx.save();
+      ctx.strokeStyle = '#333333';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+
+      if (currentTemplate === 'sol') {
+        ctx.arc(cx, cy, 65, 0, Math.PI * 2);
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * Math.PI) / 4;
+          ctx.moveTo(cx + Math.cos(angle) * 80, cy + Math.sin(angle) * 80);
+          ctx.lineTo(cx + Math.cos(angle) * 115, cy + Math.sin(angle) * 115);
+        }
+      } else if (currentTemplate === 'corazon') {
+        ctx.moveTo(cx, cy + 70);
+        ctx.bezierCurveTo(cx - 120, cy - 20, cx - 100, cy - 110, cx, cy - 40);
+        ctx.bezierCurveTo(cx + 100, cy - 110, cx + 120, cy - 20, cx, cy + 70);
+      } else if (currentTemplate === 'casa') {
+        ctx.rect(cx - 75, cy - 10, 150, 110);
+        ctx.moveTo(cx - 95, cy - 10);
+        ctx.lineTo(cx, cy - 90);
+        ctx.lineTo(cx + 95, cy - 10);
+        ctx.rect(cx - 20, cy + 40, 40, 60);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Obtener posición del dedo o mouse
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      isDrawing = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      draw(e);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      ctx.lineWidth = brushSize;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = currentColor;
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function stopDraw() {
+      isDrawing = false;
+      ctx.beginPath();
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDraw);
+    canvas.addEventListener('mouseout', stopDraw);
+
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', stopDraw);
+
+    resizeCanvas();
+  </script>
+</body>
+</html>
