@@ -13,7 +13,7 @@
       display: flex; flex-direction: column; align-items: center;
       height: 100dvh; overflow: hidden;
     }
-    h1 { color: #ff6b6b; font-size: 1.4rem; margin: 4px 0; text-shadow: 1px 1px 0 #fff; }
+    h1 { color: #ff6b6b; font-size: 1.35rem; margin: 4px 0; }
 
     #canvas-container {
       position: relative;
@@ -30,10 +30,11 @@
 
     .templates {
       display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0;
+      max-width: 460px;
     }
     .tpl-btn {
-      font-size: 1rem; padding: 6px 11px;
-      border-radius: 15px; border: 3px solid #ccc;
+      font-size: 0.92rem; padding: 5px 10px;
+      border-radius: 14px; border: 3px solid #ccc;
       background: #ffffff; cursor: pointer;
     }
     .tpl-btn.active { border-color: #06d6a0; background: #e6fff7; font-weight: bold; }
@@ -43,7 +44,7 @@
       gap: 9px; margin: 6px 0; max-width: 450px;
     }
     .color-btn {
-      width: 44px; height: 44px;
+      width: 42px; height: 42px;
       border-radius: 50%;
       border: 4px solid #ffffff;
       box-shadow: 0 3px 6px rgba(0,0,0,0.2);
@@ -55,7 +56,7 @@
       display: flex; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; justify-content: center;
     }
     .action-btn {
-      padding: 9px 16px; font-size: 1rem; font-weight: bold;
+      padding: 8px 15px; font-size: 0.98rem; font-weight: bold;
       border: none; border-radius: 18px; color: #ffffff;
       box-shadow: 0 4px 0 rgba(0,0,0,0.2); cursor: pointer;
     }
@@ -69,10 +70,12 @@
   <h1>🪣 Mundo de Colores</h1>
 
   <div class="templates">
-    <button class="tpl-btn" onclick="setTemplate('none', this)">⬜ Libre</button>
-    <button class="tpl-btn active" onclick="setTemplate('sol', this)">☀️ Sol</button>
-    <button class="tpl-btn" onclick="setTemplate('corazon', this)">❤️ Corazón</button>
-    <button class="tpl-btn" onclick="setTemplate('casa', this)">🏠 Casa</button>
+    <button class="tpl-btn active" onclick="loadImage('COLOREAR-GATOS.png', this)">🐱 Gatos</button>
+    <button class="tpl-btn" onclick="loadImage('color.png', this)">🎨 Color</button>
+    <button class="tpl-btn" onclick="loadImage('image (22).png', this)">🖼️ 22</button>
+    <button class="tpl-btn" onclick="loadImage('image (23).png', this)">🖼️ 23</button>
+    <button class="tpl-btn" onclick="loadImage('image (24).png', this)">🖼️ 24</button>
+    <button class="tpl-btn" onclick="loadImage('image (25).png', this)">🖼️ 25</button>
   </div>
 
   <div id="canvas-container">
@@ -84,7 +87,7 @@
   <div class="controls">
     <button class="action-btn btn-undo" onclick="undo()">↩️ Deshacer</button>
     <button class="action-btn btn-erase" onclick="selectEraser(this)">🧽 Blanco</button>
-    <button class="action-btn btn-clear" onclick="clearCanvas()">🗑️ Limpiar</button>
+    <button class="action-btn btn-clear" onclick="clearCanvas()">🗑️ Reiniciar</button>
   </div>
 
   <script>
@@ -97,7 +100,8 @@
       '#00aaff', '#8e44ad', '#ff66b2', '#8b4513'
     ];
     let currentColor = colors[0];
-    let currentTemplate = 'sol';
+    let currentFile = 'COLOREAR-GATOS.png';
+    let loadedImg = null;
     let history = [];
 
     function hexToRgba(hex) {
@@ -113,7 +117,7 @@
     function initCanvas() {
       canvas.width = Math.max(1, container.clientWidth);
       canvas.height = Math.max(1, container.clientHeight);
-      clearCanvas(false);
+      renderCurrentImage(true);
     }
 
     function saveHistory() {
@@ -147,79 +151,46 @@
       setTimeout(() => btn.style.transform = '', 120);
     }
 
-    function setTemplate(tpl, btn) {
-      currentTemplate = tpl;
+    function loadImage(fileName, btn) {
+      currentFile = fileName;
       document.querySelectorAll('.tpl-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      clearCanvas(true);
+      if (btn) btn.classList.add('active');
+
+      const img = new Image();
+      img.onload = () => {
+        loadedImg = img;
+        renderCurrentImage(true);
+      };
+      img.onerror = () => {
+        loadedImg = null;
+        clearCanvas(true);
+      };
+      img.src = encodeURI('./' + fileName);
     }
 
-    function clearCanvas(record = true) {
+    function renderCurrentImage(resetHistory = false) {
       ctx.save();
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      drawTemplate();
+
+      if (loadedImg) {
+        const scale = Math.min(canvas.width / loadedImg.width, canvas.height / loadedImg.height) * 0.92;
+        const w = loadedImg.width * scale;
+        const h = loadedImg.height * scale;
+        const x = (canvas.width - w) / 2;
+        const y = (canvas.height - h) / 2;
+        ctx.drawImage(loadedImg, x, y, w, h);
+      }
       ctx.restore();
-      if (record) {
+
+      if (resetHistory) {
         history = [];
-        saveHistory();
-      } else if (history.length === 0) {
         saveHistory();
       }
     }
 
-    function drawTemplate() {
-      if (currentTemplate === 'none') return;
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const r = Math.min(canvas.width, canvas.height) * 0.22;
-
-      ctx.save();
-      ctx.strokeStyle = '#1f2937';
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      if (currentTemplate === 'sol') {
-        for (let i = 0; i < 8; i++) {
-          const angle = (i * Math.PI) / 4;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(angle) * (r * 1.15), cy + Math.sin(angle) * (r * 1.15));
-          ctx.lineTo(cx + Math.cos(angle) * (r * 1.6), cy + Math.sin(angle) * (r * 1.6));
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (currentTemplate === 'corazon') {
-        ctx.beginPath();
-        ctx.moveTo(cx, cy + r * 1.1);
-        ctx.bezierCurveTo(cx - r * 2.1, cy - r * 0.3, cx - r * 1.6, cy - r * 1.8, cx, cy - r * 0.6);
-        ctx.bezierCurveTo(cx + r * 1.6, cy - r * 1.8, cx + r * 2.1, cy - r * 0.3, cx, cy + r * 1.1);
-        ctx.closePath();
-        ctx.stroke();
-      } else if (currentTemplate === 'casa') {
-        const w = r * 2.3;
-        const h = r * 1.6;
-        const left = cx - w / 2;
-        const top = cy - h * 0.15;
-
-        ctx.beginPath();
-        ctx.rect(left, top, w, h);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(left - r * 0.25, top);
-        ctx.lineTo(cx, top - r * 1.25);
-        ctx.lineTo(left + w + r * 0.25, top);
-        ctx.closePath();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.rect(cx - w * 0.16, top + h * 0.45, w * 0.32, h * 0.55);
-        ctx.stroke();
-      }
-      ctx.restore();
+    function clearCanvas() {
+      renderCurrentImage(true);
     }
 
     function floodFill(startX, startY, fillHex) {
@@ -234,7 +205,6 @@
       const targetB = data[startIdx + 2];
       const targetA = data[startIdx + 3];
 
-      // Evita rellenar encima del contorno negro oscuro
       if (targetR < 55 && targetG < 55 && targetB < 55 && targetA > 200) return;
 
       const [fillR, fillG, fillB, fillA] = hexToRgba(fillHex);
@@ -277,20 +247,26 @@
       saveHistory();
     }
 
-    function handleTap(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const x = Math.floor(((clientX - rect.left) / rect.width) * canvas.width);
-      const y = Math.floor(((clientY - rect.top) / rect.height) * canvas.height);
-      floodFill(x, y, currentColor);
-    }
-
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      handleTap(e.clientX, e.clientY);
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * canvas.width);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * canvas.height);
+      floodFill(x, y, currentColor);
     });
 
-    window.addEventListener('resize', initCanvas);
+    window.addEventListener('resize', () => {
+      canvas.width = Math.max(1, container.clientWidth);
+      canvas.height = Math.max(1, container.clientHeight);
+      if (history.length > 0) {
+        ctx.putImageData(history[history.length - 1], 0, 0);
+      } else {
+        renderCurrentImage(true);
+      }
+    });
+
     initCanvas();
+    loadImage(currentFile, document.querySelector('.tpl-btn.active'));
   </script>
 </body>
 </html>
